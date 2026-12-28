@@ -10,7 +10,7 @@
     "test:db": "node vectors.mjs test",
     "postinstall": "node index.mjs",
     "test": "tsx --test unit.ts",
-    "dev": "next dev",
+    "dev": "next dev --webpack",
     "start": "next start",
     "build": "node snapshot.mjs && node check.mjs && next build --webpack",
     "seed": "node seed.mjs && node index.mjs && node check.mjs",

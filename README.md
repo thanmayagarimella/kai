@@ -1,98 +1,100 @@
 # Kai
 
-Kai is a guided skincare product finder. It helps shoppers find products that best fit their skin type, skincare goal, and budget. The chat narrows a fictional catalogue by those requirements, available sizes, and stock, then recommends a matching product and links back to its details.
+Kai helps skincare shoppers find a catalogue product that fits their skin type, skincare goal, budget, and stock requirements.
 
-[Try the live demo](https://kai-rho-coral.vercel.app)
+[Live demo](https://kai-rho-coral.vercel.app) · [Watch the recommendation demo](docs/media/kai-demo.webm)
 
-## Chat recommendation demo
+A shopper asks for hydration for dry skin; Kai recommends Silver Mist Serum with size, price, and a product link.
 
-A shopper asks for more hydration for dry skin under Rs 2,000. Kai recommends Silver Mist Serum and links to its product page.
+![Kai chat recommending Silver Mist Serum on desktop](docs/media/kai-chat-recommendation-desktop.png)
 
-![Desktop chat recommending Silver Mist Serum](docs/media/kai-chat-recommendation-desktop.png)
+![Kai chat recommending Silver Mist Serum on mobile](docs/media/kai-chat-recommendation-mobile.png)
 
-![Mobile chat recommending Silver Mist Serum](docs/media/kai-chat-recommendation-mobile.png)
+## Why
 
-[Watch the core recommendation flow (WebM)](docs/media/kai-demo.webm). The recording uses a local offline fixture.
+Finding skincare that suits a person's needs means comparing product claims, skin types, stock, sizes, and prices across pages. Kai collects those requirements in chat and turns them into a specific catalogue match, with product details available to check.
 
-## The problem
+## Features
 
-Shoppers often have to compare products across pages to find one that suits their skin type, goal, and price range. Kai collects those requirements and turns them into a guided product match, with store-backed answers for follow-up questions.
+- Guides shoppers by skincare goal, skin type, and optional budget.
+- Recommends an in-stock product variant and explains the size and price.
+- Answers product and store questions from authored catalogue and help content, with a link to the source.
+- Screens unsafe or unsupported requests and records handoff requests for the admin desk.
+- Includes product filters, wishlist, bag, synthetic order tracking, and password-protected inventory and conversation tools.
 
-## What it does
+## Tech stack
 
-- Recommends in-stock products by skin type, skincare goal, and budget, with size and price details.
-- Answers product and store questions from catalogue, help, and sample order data.
-- Uses Gemini to select a relevant source; the server renders the source's verified content and links to it.
-- Screens unsafe or unsupported requests and can record a handoff request.
-- Includes a bag, payment review, synthetic order tracking, and a password-protected admin desk.
+- TypeScript, React, and Next.js App Router
+- Gemini API for source selection and query embeddings
+- Supabase, PostgreSQL, and pgvector for optional hosted catalogue, chat, and retrieval data
+- PGlite for local PostgreSQL and vector checks
+- Playwright, Node.js test runner, Oxlint, and Prettier
 
-Ingredient lists are available for product questions. Recommendations do not calculate medical or ingredient compatibility, and Kai is not for medical decisions. Handoffs are recorded for the admin desk; no staffed support reply is promised.
+## Getting started
 
-## Run it locally
+### Prerequisites
 
-Use Node.js 24 and npm.
+- Git
+- Node.js 24 and npm
+
+The storefront runs from the checked-in demo catalogue without credentials. AI chat needs a Gemini API key. Supabase is optional for local development.
+
+### Installation
 
 ```sh
+git clone https://github.com/thanmayagarimella/kai.git
+cd kai
 npm ci
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). Seed catalogue data is included. To configure optional services, copy `.env.example` to `.env.local` (PowerShell: `Copy-Item .env.example .env.local`).
+Open [http://localhost:3000](http://localhost:3000).
 
-- `ADMIN_PASSWORD` protects `/admin`; set a fresh random value.
-- `GEMINI_API_KEY` enables shopping chat. Set `GEMINI_MODEL` and `GEMINI_FALLBACK` to models available to your project.
-- `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` enable hosted storage and search. Configure them together; see [database and search setup](OPERATIONS.md).
+To enable optional services, copy `.env.example` to `.env.local` and add values for the services you use:
 
-Keep credentials in `.env.local`. It is ignored by Git. Use test credentials and offline mode for local verification; do not point tests at production services.
+```sh
+cp .env.example .env.local
+```
 
-Run `npm run seed` after changing seed content. Rebuild the vector index when its source changes.
+In PowerShell, use `Copy-Item .env.example .env.local`. Set `GEMINI_API_KEY` for chat. Set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` together for hosted data; follow [database setup](OPERATIONS.md). Set `ADMIN_PASSWORD` to protect `/admin`. Keep secrets in `.env.local`; the file is ignored by Git. Do not use production credentials for local verification.
+
+## Usage
+
+Open the chat and enter:
+
+```text
+I want more hydration for dry skin under 2000
+```
+
+The demo catalogue match is Silver Mist Serum, 60 ml, Rs 1,892. Kai explains why it matches and gives a link to the product page. Product selection follows catalogue constraints; it is not a clinical assessment or a ranking across the skincare market.
 
 ## How it works
 
-1. Guided discovery keeps the shopper's goal, skin type, and budget in `lib/discovery.ts`.
-2. Search gathers candidate catalogue and help records from `lib/search.ts`.
-3. Gemini selects a source. The server returns the matching store content and source link instead of treating model text as product data.
-4. Safety checks, refusal paths, and handoff handling run in the chat flow.
-
-## Tech
-
-- Next.js App Router, React, and TypeScript
-- Gemini API for source selection
-- Supabase, PostgreSQL, and pgvector for hosted data and semantic retrieval
-- PGlite for isolated database checks
-- Node test runner, Playwright, Oxlint, and Prettier
-
-The code is grouped by responsibility: `app/` contains routes and UI, `lib/` contains shopping and assistant logic, `content/` contains the demo catalogue, and `tests/` contains unit and browser checks. `package.json` and `package-lock.json` define the dependency set; `.gitignore` excludes local credentials and generated files.
-
-## Verification
-
-```sh
-npm run format:check
-npm run lint
-npm run typecheck
-npm run test:db
-npm test
-npm run build
-npm run e2e
-npx tsx evaluate.ts ci
-node audit.mjs ci
+```mermaid
+flowchart LR
+  shopper[Shopper requirements] --> discover[Parse goal, skin type and budget]
+  discover --> filter[Filter catalogue by goal, skin, stock and price]
+  filter --> source[Prepare product match and source]
+  source --> gemini[Gemini selects supplied source]
+  gemini --> render[Server renders catalogue copy and product link]
+  render --> card[Chat answer and product card]
 ```
 
-The GitHub Actions workflow runs these checks on pushes to `main` and pull requests. On Linux, install Chromium with `npx playwright install --with-deps chromium`; Windows tests use Edge. See [test scope](REPORT.md).
+Guided matching is deterministic: `lib/discovery.ts` filters eligible product variants. Gemini selects from supplied records for chat answers; the server renders product or help content instead of using generated product facts. Free-text questions can use Supabase pgvector, a versioned local vector cache, and keyword fallback. The service key stays on the server.
 
-## Lessons and next steps
+## Limitations and next steps
 
-- Keeping answers tied to a selected source makes prices, ingredients, and instructions easier to verify.
-- A stubbed provider makes routing and safety tests repeatable without spending API quota.
-- Next: review live model relevance, add retrieval monitoring, set shared traffic limits and data retention, and build a staffed handoff workflow before using real customer data.
+- The catalogue and tracked orders are synthetic. Checkout stops at payment review: it does not collect payment, place an order, or change stock.
+- The matcher chooses the first eligible catalogue item. It does not assess medical suitability or ingredient compatibility.
+- Handoffs are recorded, but no staffed support reply is promised. Gemini outages, quotas, and incorrect source selection remain possible.
+- Next: review live model relevance and safety, measure real response latency, verify hosted pgvector and backup recovery, and set traffic limits and data retention before using real customer data.
 
-The catalogue and tracked orders are synthetic. Checkout stops at payment review: it does not collect payment, place an order, or change stock. Provider outages, quotas, and incorrect source selection remain possible.
+The demo screenshots and video use a local offline fixture.
 
 ## Technical articles
 
-### From skincare requirements to a product match
-
-Kai is built around a practical shopping problem: a shopper knows what they need from skincare but may not know which item in a catalogue fits. The assistant turns that request into a small, explainable set of constraints, then points to a product the store actually carries.
+<details>
+<summary>How Kai matches products and grounds chat answers</summary>
 
 The discovery flow extracts a skincare goal, skin type, and optional budget from the message. It asks a short follow-up when a required preference is missing. Buttons carry the structured preferences between turns; the server validates those values before using them.
 
@@ -117,6 +119,11 @@ Gemini returns a constrained JSON object with an answer marker and source index.
 If Gemini says the information is unknown, the request is blocked by a safety rule, or a human handoff is requested, those paths are handled explicitly. An unsupported question is not silently answered from general model knowledge.
 
 If the embedding call fails or returns an invalid vector, retrieval falls back to keyword ranking over the checked-in passages. If the hosted vector RPC is unavailable, the server can use its version-matched local vector cache. Gemini still selects the answer source, and the server still renders its content. This preserves a search path during provider interruption, but it does not guarantee relevance. A valid source index can still be a poor match for the question. The CI fixture verifies routing and rendering behavior; it does not measure live Gemini answer quality.
+
+</details>
+
+<details>
+<summary>Additional architecture diagrams</summary>
 
 ## Architecture
 
@@ -209,6 +216,11 @@ flowchart TD
 
 Retrieval only supplies candidate sources. Gemini selects a source, and the server formats the answer from that source. Fallback search can still return an irrelevant candidate; source-selection quality needs live evaluation.
 
+</details>
+
+<details>
+<summary>Offline benchmark methodology and full results</summary>
+
 ## Benchmark results
 
 ### Offline routing evaluation
@@ -234,6 +246,11 @@ npx tsx evaluate.ts ci
 ```
 
 CI mode loads `tests/provider.mjs`, which replaces provider HTTP calls with a fixture. A passing case requires the expected route, source URL, and expected answer text to match. Percentiles are calculated from one sequential pass over the 50 questions; this is a functional latency snapshot, not a load test. Repeat the run on the target host and use a separately approved live evaluation to measure real provider latency and relevance.
+
+</details>
+
+<details>
+<summary>Debugging case studies</summary>
 
 ## Debugging case studies
 
@@ -262,6 +279,8 @@ These are reproducible regression cases from the automated test suite, not claim
 **Regression evidence.** The unit case “unrelated invalid rows cannot roll back current prices or cascade names” confirms product 0's valid price remains, product 46 is unavailable, and a rename collision does not cascade.
 
 **Limit.** This check does not replace a hosted migration test or an operator review of a real recovery snapshot.
+
+</details>
 
 ## License
 
