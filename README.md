@@ -88,6 +88,14 @@ The GitHub Actions workflow runs these checks on pushes to `main` and pull reque
 
 The catalogue and tracked orders are synthetic. Checkout stops at payment review: it does not collect payment, place an order, or change stock. Provider outages, quotas, and incorrect source selection remain possible.
 
+## Technical deep dives
+
+- [How Kai matches skincare requirements to a product](docs/articles/product-matching.md)
+- [How Kai grounds chat answers in store content](docs/articles/source-grounded-chat.md)
+- [Architecture diagrams](docs/architecture.md)
+- [Benchmark results and method](docs/benchmarks.md)
+- [Debugging case studies](docs/debugging-case-studies.md)
+
 ## License
 
 [ISC](LICENSE)
